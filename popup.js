@@ -17,6 +17,8 @@ const MARKET_OPEN_MINUTES = 9 * 60 + 15;
 const MARKET_CLOSE_MINUTES = 15 * 60 + 30;
 const US_OPEN_MINUTES = 9 * 60 + 30;
 const US_CLOSE_MINUTES = 16 * 60;
+const US_PRE_MARKET_OPEN_MINUTES = 4 * 60;
+const US_POST_MARKET_CLOSE_MINUTES = 20 * 60;
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_MAP = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
@@ -859,10 +861,23 @@ function updateHeaderMarketStatus() {
   const isUsHoli = isUsHoliday(us.dateKey);
   const usWknd = isWeekend(us.weekday);
   const isUsOpen = !isUsHoli && !usWknd && us.minutesSinceMidnight >= US_OPEN_MINUTES && us.minutesSinceMidnight < US_CLOSE_MINUTES;
+  const isUsPre = !isUsHoli && !usWknd && us.minutesSinceMidnight >= US_PRE_MARKET_OPEN_MINUTES && us.minutesSinceMidnight < US_OPEN_MINUTES;
+  const isUsPost = !isUsHoli && !usWknd && us.minutesSinceMidnight >= US_CLOSE_MINUTES && us.minutesSinceMidnight < US_POST_MARKET_CLOSE_MINUTES;
 
   if (elements.usMarketStatus) {
-    elements.usMarketStatus.className = `market-pill ${isUsOpen ? 'open' : 'closed'}`;
-    elements.usMarketStatus.textContent = isUsOpen ? 'US Open' : 'US Closed';
+    if (isUsOpen) {
+      elements.usMarketStatus.className = 'market-pill open';
+      elements.usMarketStatus.textContent = 'US Open';
+    } else if (isUsPre) {
+      elements.usMarketStatus.className = 'market-pill open';
+      elements.usMarketStatus.textContent = 'US Pre-Mkt';
+    } else if (isUsPost) {
+      elements.usMarketStatus.className = 'market-pill open';
+      elements.usMarketStatus.textContent = 'US Post-Mkt';
+    } else {
+      elements.usMarketStatus.className = 'market-pill closed';
+      elements.usMarketStatus.textContent = 'US Closed';
+    }
   }
 }
 
@@ -901,8 +916,14 @@ function updateUsMarketTimers() {
     return;
   }
 
+  if (us.minutesSinceMidnight < US_PRE_MARKET_OPEN_MINUTES) {
+    elements.usMarketPhase.textContent = 'Market Closed';
+    setUsNextEvent('Pre-Market (4:00 AM ET)', formatDuration(getUsTargetMs(us, US_PRE_MARKET_OPEN_MINUTES)));
+    return;
+  }
+
   if (us.minutesSinceMidnight < US_OPEN_MINUTES) {
-    elements.usMarketPhase.textContent = 'Pre-Market / Closed';
+    elements.usMarketPhase.textContent = 'Pre-Market Live';
     setUsNextEvent('Market Open (9:30 AM ET)', formatDuration(getUsTargetMs(us, US_OPEN_MINUTES)));
     return;
   }
@@ -910,6 +931,12 @@ function updateUsMarketTimers() {
   if (us.minutesSinceMidnight < US_CLOSE_MINUTES) {
     elements.usMarketPhase.textContent = 'Regular Trading Hours';
     setUsNextEvent('Market Close (4:00 PM ET)', formatDuration(getUsTargetMs(us, US_CLOSE_MINUTES)));
+    return;
+  }
+
+  if (us.minutesSinceMidnight < US_POST_MARKET_CLOSE_MINUTES) {
+    elements.usMarketPhase.textContent = 'Post-Market Live';
+    setUsNextEvent('Post-Market Close (8:00 PM ET)', formatDuration(getUsTargetMs(us, US_POST_MARKET_CLOSE_MINUTES)));
     return;
   }
 

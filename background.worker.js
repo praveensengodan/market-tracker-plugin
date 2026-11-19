@@ -85,6 +85,8 @@ const US_OPEN_MINUTES = 9 * 60 + 30;
 const US_OPEN_COUNTDOWN_START_MINUTES = 9 * 60 + 25; // 9:25 AM ET (5 mins before open)
 const US_CLOSE_MINUTES = 16 * 60; // 4:00 PM ET
 const US_CLOSE_COUNTDOWN_START_MINUTES = 15 * 60 + 45; // 3:45 PM ET (15 mins countdown)
+const US_PRE_MARKET_OPEN_MINUTES = 4 * 60; // 4:00 AM ET
+const US_POST_MARKET_CLOSE_MINUTES = 20 * 60; // 8:00 PM ET
 
 const INDIA_MARKET_INTERVAL_MINUTES = 10;
 const INDIA_OFF_INTERVAL_MINUTES = 120;
@@ -1330,7 +1332,11 @@ async function shouldThrottleRefresh(force = false) {
 
   const indiaActive = !isIndiaHoliday && !isIndiaWeekend && isIndiaMarketHours(ist.minutesSinceMidnight);
   const stocksActive = indiaActive;
-  const globalActive = !isWeekend(us.weekday) && isUsMarketHours(us.minutesSinceMidnight);
+  const globalActive =
+    !isWeekend(us.weekday) &&
+    (isUsMarketHours(us.minutesSinceMidnight) ||
+      isUsPreMarketHours(us.minutesSinceMidnight) ||
+      isUsPostMarketHours(us.minutesSinceMidnight));
   const giftActive = isGiftNiftyWorkingHours(ist);
 
   const anyActiveMarket = indiaActive || stocksActive || globalActive || giftActive;
@@ -1827,6 +1833,14 @@ function isUsMarketHours(minutesSinceMidnight) {
   return minutesSinceMidnight >= US_OPEN_MINUTES && minutesSinceMidnight < US_CLOSE_MINUTES;
 }
 
+function isUsPreMarketHours(minutesSinceMidnight) {
+  return minutesSinceMidnight >= US_PRE_MARKET_OPEN_MINUTES && minutesSinceMidnight < US_OPEN_MINUTES;
+}
+
+function isUsPostMarketHours(minutesSinceMidnight) {
+  return minutesSinceMidnight >= US_CLOSE_MINUTES && minutesSinceMidnight < US_POST_MARKET_CLOSE_MINUTES;
+}
+
 function isNotificationsPaused(settings) {
   const pauseVal = settings[NOTIFICATIONS_PAUSED_KEY];
   if (pauseVal === true || pauseVal === 'indefinite' || (pauseVal && pauseVal.type === 'indefinite')) {
@@ -2195,7 +2209,9 @@ async function runIndexNotificationScheduler() {
   const usInterval =
     !isWeekend(us.weekday) && isUsMarketHours(us.minutesSinceMidnight)
       ? US_MARKET_INTERVAL_MINUTES
-      : US_OFF_INTERVAL_MINUTES;
+      : !isWeekend(us.weekday) && (isUsPreMarketHours(us.minutesSinceMidnight) || isUsPostMarketHours(us.minutesSinceMidnight))
+        ? 0 // Suppressed during pre/post market so dedicated pre/post notifications take priority
+        : US_OFF_INTERVAL_MINUTES;
 
   const dow = marketData?.global?.dowJones;
   const sp500 = marketData?.global?.sp500;
@@ -2203,7 +2219,7 @@ async function runIndexNotificationScheduler() {
 
   const isUsHolidayOrWeekend = isWeekend(us.weekday) || isUsHoliday(us.dateKey);
 
-  if (!isUsHolidayOrWeekend && (dow || sp500 || nasdaq100)) {
+  if (!isUsHolidayOrWeekend && usInterval > 0 && (dow || sp500 || nasdaq100)) {
     const usMessage = [
       formatIndexLine('Dow Jones', dow),
       formatIndexLine('S&P 500', sp500),
@@ -2268,6 +2284,48 @@ async function runIndexNotificationScheduler() {
         'Market Tracker - US Top Positive (>1%)',
         usMoverMessages.positives,
         9
+      );
+    }
+  }
+
+  const isUsPreMarket = !isUsHolidayOrWeekend && isUsPreMarketHours(us.minutesSinceMidnight);
+  const isUsPostMarket = !isUsHolidayOrWeekend && isUsPostMarketHours(us.minutesSinceMidnight);
+
+  if (isUsPreMarket || isUsPostMarket) {
+    const sessionName = isUsPreMarket ? 'Pre-Market' : 'Post-Market';
+    const channelName = isUsPreMarket ? 'us-pre-market' : 'us-post-market';
+    const trackedUsStocks = await getTrackedUsStocks();
+    const usKeys = trackedUsStocks.map((s) => s.key);
+    const usMoverMessages = buildStockMoverMessages(marketData?.stocks || {}, usKeys);
+
+    const lines = [];
+    if (nasdaq100) {
+      lines.push(formatIndexLine('Nasdaq 100', nasdaq100));
+    }
+
+    const moverLines = [];
+    if (usMoverMessages.positives) {
+      moverLines.push(usMoverMessages.positives);
+    }
+    if (usMoverMessages.negatives) {
+      moverLines.push(usMoverMessages.negatives);
+    }
+
+    if (moverLines.length > 0) {
+      if (lines.length > 0) {
+        lines.push(''); // blank separator line
+      }
+      lines.push('Stock Movers (>1%):');
+      lines.push(moverLines.join('\n'));
+    }
+
+    if (lines.length > 0) {
+      await maybeSendByInterval(
+        channelName,
+        10, // every 10 mins
+        `Market Tracker - US ${sessionName}`,
+        lines.join('\n'),
+        isUsPreMarket ? 4 : 5
       );
     }
   }

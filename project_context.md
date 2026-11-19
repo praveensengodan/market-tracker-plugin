@@ -1,6 +1,6 @@
 # Market Tracker Notes
 
-**Current Version:** `1.2.0`
+**Current Version:** `1.3.1`
 
 ## Versioning Policy (SemVer: MAJOR.MINOR.PATCH)
 - **Patch (`1.0.x`):** Small tweaks, bug fixes, or minor formatting adjustments.
@@ -114,9 +114,14 @@ All India-trading alerts skip Saturdays/Sundays and NSE holidays via `holidaysMa
     - Manual Sync API button in US Stock Tracker header can force a pull from the popup.
 
 12. US Stock Movers (Positive / Negative)
-    - Only during US market hours (9:30 AM to 4:00 PM ET).
+    - Only during US regular market hours (9:30 AM to 4:00 PM ET).
     - Filtered strictly for US tracked stocks (`trackedUsStocks`).
     - Every 10 minutes: sends Top Positive (>1%) and/or Top Negative (>1%) lists if any exist.
+
+13. US Pre-Market & Post-Market Notifications
+    - Pre-Market session: 4:00 AM – 9:30 AM ET on US trading days.
+    - Post-Market session: 4:00 PM – 8:00 PM ET on US trading days.
+    - Every 10 minutes: sends notification titled "Market Tracker - US Pre-Market" or "Market Tracker - US Post-Market" containing Nasdaq 100 quote and tracked US stock movers (>1%).
 
 ## Merged Stocks & Alerts Architecture
 
@@ -130,8 +135,8 @@ All India-trading alerts skip Saturdays/Sundays and NSE holidays via `holidaysMa
 
 ## Files Changed
 
-- `background.worker.js`: recursive target alert logic, near-target notifications, separate high-priority price alert sender, reset handler, state reset on alert update, index notification suppression on holidays/weekends, buy/sell target support, Gift Nifty early morning session previous-day validation, US stock storage helpers, US stock search (`searchUsStocks`), US stock quote fetching, auto-adding alert stocks to `trackedStocks`/`trackedUsStocks` during manual upsert and API sync, US price alert scheduler (`usPriceAlertScheduler`), US price alert evaluation & notifications with explicit Eastern Time (`ET`) timestamps for US alerts and `IST` for India alerts (`runUsPriceAlertChecks`, `runUsPriceAlertScheduler`), US price alert API sync scheduler & fetcher (`syncUsPriceAlertsFromApi`, `runUsPriceAlertApiSyncScheduler`), US market open and close countdown notifications (`buildUsAlertForMinute`, `checkUsMarketAlerts`, `LAST_US_ALERT_KEY`), US stock key filtering (`isKnownUsStockKey`) in `sanitizeTrackedStock` and `sanitizePriceAlert` to prevent US stocks like CoreWeave from leaking into Indian stock storage, `reset-storage` message handler to snapshot your currently tracked stocks, wipe storage, and cleanly restore Indian and US stock lists into their respective isolated stores, and runtime message listeners for US alert CRUD and API sync operations.
-- `popup.js`: near/target status labels, market-alert pause copy, reset button behavior, buy/sell target inputs/dropdown extraction, status type chip rendering, US stock tracking state, search, sort, render, TradingView URL resolution for US vs Indian tickers, unified stock + inline alert badge/editor interactions for both India and US stocks, USD formatting for US alert editors/badges, US Sync API button trigger (`syncUsApiPriceAlerts`), US market timers (`updateUsMarketTimers`), US stock key exclusion filter (`isKnownUsStockKey`) in `dedupePriceAlerts` and `loadTrackedStocks`, Reset Storage button trigger (`resetStorageBtn`) to wipe corrupted legacy storage and reload preserved clean stocks into their respective trackers, and tab-aware status timestamps displaying ET when viewing US stocks or Global indices and IST when viewing Indian stocks/indices.
+- `background.worker.js`: recursive target alert logic, near-target notifications, separate high-priority price alert sender, reset handler, state reset on alert update, index notification suppression on holidays/weekends, buy/sell target support, Gift Nifty early morning session previous-day validation, US stock storage helpers, US stock search (`searchUsStocks`), US stock quote fetching, auto-adding alert stocks to `trackedStocks`/`trackedUsStocks` during manual upsert and API sync, US price alert scheduler (`usPriceAlertScheduler`), US price alert evaluation & notifications with explicit Eastern Time (`ET`) timestamps for US alerts and `IST` for India alerts (`runUsPriceAlertChecks`, `runUsPriceAlertScheduler`), US price alert API sync scheduler & fetcher (`syncUsPriceAlertsFromApi`, `runUsPriceAlertApiSyncScheduler`), US market open and close countdown notifications (`buildUsAlertForMinute`, `checkUsMarketAlerts`, `LAST_US_ALERT_KEY`), US Pre-Market (4:00 AM – 9:30 AM ET) and Post-Market (4:00 PM – 8:00 PM ET) 10-minute notifications with Nasdaq 100 and tracked US stock movers, US stock key filtering (`isKnownUsStockKey`) in `sanitizeTrackedStock` and `sanitizePriceAlert` to prevent US stocks like CoreWeave from leaking into Indian stock storage, `reset-storage` message handler to snapshot your currently tracked stocks, wipe storage, and cleanly restore Indian and US stock lists into their respective isolated stores, and runtime message listeners for US alert CRUD and API sync operations.
+- `popup.js`: near/target status labels, market-alert pause copy, reset button behavior, buy/sell target inputs/dropdown extraction, status type chip rendering, US stock tracking state, search, sort, render, TradingView URL resolution for US vs Indian tickers, unified stock + inline alert badge/editor interactions for both India and US stocks, USD formatting for US alert editors/badges, US Sync API button trigger (`syncUsApiPriceAlerts`), US market timers (`updateUsMarketTimers`) with Pre-Market Live and Post-Market Live phases and countdowns, US header status pill (US Open / Pre-Mkt / Post-Mkt / Closed), US stock key exclusion filter (`isKnownUsStockKey`) in `dedupePriceAlerts` and `loadTrackedStocks`, Reset Storage button trigger (`resetStorageBtn`) to wipe corrupted legacy storage and reload preserved clean stocks into their respective trackers, and tab-aware status timestamps displaying ET when viewing US stocks or Global indices and IST when viewing Indian stocks/indices.
 - `popup.html`: 2-column inner tabs layout (India Stocks, US Stocks), removed standalone alerts panel, embedded Sync API button into both India and US Stocks headers, added US Market Timers card to Global tab, and added "Reset Storage" button in footer.
 - `popup.css`: fixed popup container dimensions (`380px` width x `560px` height) with flexbox column layout and independent scrollable panels/lists (`#stocksList`, `#usStocksList`, `.tab-panel`), preventing any popup jumping or resizing when clicking buttons, toggling alert editors, or switching tabs; footer styling with Reset Storage button, 2-column inner tab styling, stock row layout with expandable alert badges/editor, and clean status chip styling.
 - `manifest.json`: allows the Google Script API host used for alert sync.
