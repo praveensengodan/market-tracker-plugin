@@ -1,6 +1,6 @@
 # Market Tracker Notes
 
-**Current Version:** `1.3.4`
+**Current Version:** `1.3.5`
 
 ## Versioning Policy (SemVer: MAJOR.MINOR.PATCH)
 - **Patch (`1.0.x`):** Small tweaks, bug fixes, or minor formatting adjustments.
