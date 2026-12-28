@@ -1,7 +1,7 @@
 // Holidays Manager - Fetches from NSE API and caches locally
 // Fetches once per day and shares cache across background worker and UI
 
-const NSE_HOLIDAYS_API = 'https://www.nseindia.com/api/holiday-master?type=trading';
+const NSE_HOLIDAYS_API = 'https://www.nseindia.in/api/holiday-master?type=trading';
 const CACHE_KEY = 'nseHolidaysCacheV2';
 const CACHE_TIMESTAMP_KEY = 'nseHolidaysCacheTimestampV2';
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -21,7 +21,17 @@ const FALLBACK_CM_HOLIDAYS = {
     '2026-10-20': 'Dussehra',
     '2026-11-10': 'Diwali-Balipratipada',
     '2026-11-24': 'Prakash Gurpurb Sri Guru Nanak Dev',
-    '2026-12-25': 'Christmas'
+    '2026-12-25': 'Christmas',
+    '2027-01-26': 'Republic Day',
+    '2027-03-10': 'Id-Ul-Fitr (Ramadan Eid)',
+    '2027-03-22': 'Holi',
+    '2027-03-26': 'Good Friday',
+    '2027-04-14': 'Dr. Baba Saheb Ambedkar Jayanti',
+    '2027-04-15': 'Shri Ram Navami',
+    '2027-04-19': 'Shri Mahavir Jayanti',
+    '2027-05-17': 'Bakri Id',
+    '2027-06-16': 'Muharram',
+    '2027-10-29': 'Diwali Laxmi Pujan'
 };
 
 // In-memory cache (populated from storage on first use)

@@ -1,6 +1,6 @@
 # Market Tracker Notes
 
-**Current Version:** `1.3.2`
+**Current Version:** `1.3.4`
 
 ## Versioning Policy (SemVer: MAJOR.MINOR.PATCH)
 - **Patch (`1.0.x`):** Small tweaks, bug fixes, or minor formatting adjustments.
@@ -37,7 +37,7 @@
 - API `Price` is authoritative for matching symbols; duplicate same-stock alerts are collapsed in both storage and popup rendering so the popup shows the API target.
 - API sync uses the final Google Apps Script `/exec` URL and grants both `script.google.com` and `script.googleusercontent.com` host permissions.
 - API alert sync runs at 9:00 AM IST before market open, then hourly during market hours on trading days. The popup also has a manual Sync API button.
-- Background alert schedulers wait for the NSE holiday cache before sending; `holidaysManager.js` also includes 2026 CM holiday fallbacks, including May 28, 2026 (Bakri Id).
+- Background alert schedulers wait for the NSE holiday cache before sending; `holidaysManager.js` also includes 2026 & 2027 CM holiday fallbacks.
 - Pausing notifications immediately clears all active/queued notifications (including price alerts) from the system tray and suppresses future ones.
 
 ## Alert Timings (IST)
