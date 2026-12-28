@@ -1,6 +1,6 @@
 # Market Tracker Notes
 
-**Current Version:** `1.3.1`
+**Current Version:** `1.3.2`
 
 ## Versioning Policy (SemVer: MAJOR.MINOR.PATCH)
 - **Patch (`1.0.x`):** Small tweaks, bug fixes, or minor formatting adjustments.
@@ -48,15 +48,14 @@ All India-trading alerts skip Saturdays/Sundays and NSE holidays via `holidaysMa
    - 9:10 AM to 9:15 AM (inclusive): notification every minute.
    - 9:15 AM: "Market opens now".
 
-2. Market Close Countdown (minute-by-minute)
-   - 3:00 PM to 3:15 PM (inclusive): notification every minute.
-   - 3:15 PM: "Market closes now. Closing session starts (3:15 PM - 3:20 PM IST)".
-   - 3:20 PM to 3:25 PM (inclusive): post-market minute-by-minute alerts.
-   - 3:25 PM: "Post-market session closes now".
+2. Market Close Countdown (minute-by-minute, aligned with CAS)
+   - 3:15 PM to 3:30 PM (inclusive): notification every minute.
+   - 3:30 PM: "Market closes now. Closing Auction Session (CAS) starts (3:30 PM - 3:40 PM IST)".
+   - 3:50 PM to 4:00 PM (inclusive): post-market minute-by-minute alerts.
+   - 4:00 PM: "Post-market session closes now (4:00 PM IST)".
 
 3. Price Alerts (per configured stock target)
    - Checked every 1 minute during market hours (9:15 AM to 3:30 PM).
-   - Price alerts are explicitly disabled during closing gaps: 3:15 PM - 3:20 PM and 3:25 PM - 3:30 PM.
    - Price alerts do not trigger when the market is closed (before 9:15 AM and after 3:30 PM).
    - Supports both BUY (downward) and SELL (upward) target price directions.
    - Near-target (within 2% above buy target or 2% below sell target): one notification when entering the zone.
@@ -70,7 +69,7 @@ All India-trading alerts skip Saturdays/Sundays and NSE holidays via `holidaysMa
    - Manual Sync API button can force a pull from the popup.
 
 5. India Stock Movers (Positive / Negative)
-   - Only during Indian market hours (9:15 AM to 3:25 PM IST).
+   - Only during Indian market hours (9:15 AM to 3:30 PM IST).
    - Filtered strictly for Indian tracked stocks (`trackedStocks`).
    - Every 10 minutes: sends Top Positive (>1%) and/or Top Negative (>1%) lists if any exist.
 

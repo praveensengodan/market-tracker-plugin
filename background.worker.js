@@ -75,11 +75,11 @@ const OPEN_COUNTDOWN_START_MINUTES = 9 * 60 + 10;
 const ALERT_API_PRE_MARKET_SYNC_MINUTES = 9 * 60;
 const US_ALERT_API_PRE_MARKET_SYNC_MINUTES = 9 * 60;
 const OPEN_TIME_MINUTES = 9 * 60 + 15;
-const CLOSE_COUNTDOWN_START_MINUTES = 15 * 60;
-const CLOSE_TIME_MINUTES = 15 * 60 + 15;
-const POST_OPEN_TIME_MINUTES = 15 * 60 + 20;
-const POST_CLOSE_TIME_MINUTES = 15 * 60 + 25;
-const NIFTY_NOTIFY_CLOSE_MINUTES = 15 * 60 + 25;
+const CLOSE_COUNTDOWN_START_MINUTES = 15 * 60 + 15; // 3:15 PM IST
+const CLOSE_TIME_MINUTES = 15 * 60 + 30; // 3:30 PM IST (Regular market close before CAS)
+const POST_OPEN_TIME_MINUTES = 15 * 60 + 50; // 3:50 PM IST (Post-close session opens)
+const POST_CLOSE_TIME_MINUTES = 16 * 60; // 4:00 PM IST (Post-close session closes)
+const NIFTY_NOTIFY_CLOSE_MINUTES = 15 * 60 + 30; // 3:30 PM IST
 
 const US_OPEN_MINUTES = 9 * 60 + 30;
 const US_OPEN_COUNTDOWN_START_MINUTES = 9 * 60 + 25; // 9:25 AM ET (5 mins before open)
@@ -1543,11 +1543,9 @@ async function runPriceAlertScheduler() {
   const isIndiaWeekend = isWeekend(ist.weekday);
   const minutes = ist.minutesSinceMidnight;
 
-  const isMarketClosedTime = minutes < OPEN_TIME_MINUTES || minutes > (15 * 60 + 30);
-  const isGap1 = minutes >= (15 * 60 + 15) && minutes <= (15 * 60 + 20);
-  const isGap2 = minutes >= (15 * 60 + 25) && minutes <= (15 * 60 + 30);
+  const isMarketClosedTime = minutes < OPEN_TIME_MINUTES || minutes > CLOSE_TIME_MINUTES;
 
-  const isTradingHours = !isIndiaHoliday && !isIndiaWeekend && !isMarketClosedTime && !isGap1 && !isGap2;
+  const isTradingHours = !isIndiaHoliday && !isIndiaWeekend && !isMarketClosedTime;
   if (!isTradingHours) {
     return;
   }
@@ -1986,25 +1984,25 @@ function getOpenAlertMessage(minutesNow) {
 
 function getCloseAlertMessage(minutesNow) {
   if (minutesNow === CLOSE_TIME_MINUTES) {
-    return 'Market closes now (3:15 PM IST).';
+    return 'Market closes now (3:30 PM IST).';
   }
 
   const remaining = CLOSE_TIME_MINUTES - minutesNow;
   const suffix = remaining === 1 ? '' : 's';
-  return `Market closes in ${remaining} minute${suffix} (3:15 PM IST).`;
+  return `Market closes in ${remaining} minute${suffix} (3:30 PM IST).`;
 }
 
 function getPostMarketAlertMessage(minutesNow) {
   if (minutesNow === POST_CLOSE_TIME_MINUTES) {
-    return 'Post-market session closes now (3:25 PM IST).';
+    return 'Post-market session closes now (4:00 PM IST).';
   }
   if (minutesNow === POST_OPEN_TIME_MINUTES) {
-    return 'Post-market session opens. Closes in 5 minutes (3:25 PM IST).';
+    return 'Post-market session opens. Closes in 10 minutes (4:00 PM IST).';
   }
 
   const remaining = POST_CLOSE_TIME_MINUTES - minutesNow;
   const suffix = remaining === 1 ? '' : 's';
-  return `Post-market session closes in ${remaining} minute${suffix} (3:25 PM IST).`;
+  return `Post-market session closes in ${remaining} minute${suffix} (4:00 PM IST).`;
 }
 
 function buildAlertForMinute(nowParts) {
@@ -2022,7 +2020,7 @@ function buildAlertForMinute(nowParts) {
   if (minutesNow >= CLOSE_COUNTDOWN_START_MINUTES && minutesNow <= CLOSE_TIME_MINUTES) {
     let msg = getCloseAlertMessage(minutesNow);
     if (minutesNow === CLOSE_TIME_MINUTES) {
-      msg = 'Market closes now. Closing session starts (3:15 PM - 3:20 PM IST).';
+      msg = 'Market closes now. Closing Auction Session (CAS) starts (3:30 PM - 3:40 PM IST).';
     }
     return {
       key: `close-${nowParts.dateKey}-${minutesNow}`,
