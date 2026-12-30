@@ -967,9 +967,18 @@ async function fetchIndexFromYahoo(symbol, name, options = {}) {
   const previousSeriesClose = numericCloses.at(-2);
 
   const useExtendedHours = Boolean(options.useExtendedHours);
-  const current = useExtendedHours
-    ? (latestClose ?? meta.preMarketPrice ?? meta.postMarketPrice ?? meta.regularMarketPrice)
-    : (meta.regularMarketPrice ?? latestClose);
+  let current;
+  if (useExtendedHours) {
+    if (options.sessionLabel === 'Pre-Mkt' && typeof meta.preMarketPrice === 'number') {
+      current = meta.preMarketPrice;
+    } else if (options.sessionLabel === 'Post-Mkt' && typeof meta.postMarketPrice === 'number') {
+      current = meta.postMarketPrice;
+    } else {
+      current = latestClose ?? meta.preMarketPrice ?? meta.postMarketPrice ?? meta.regularMarketPrice;
+    }
+  } else {
+    current = meta.regularMarketPrice ?? latestClose;
+  }
   if (typeof current !== 'number') {
     throw new Error(`Missing market values for ${symbol}`);
   }
