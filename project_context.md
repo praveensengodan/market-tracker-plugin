@@ -1,6 +1,6 @@
 # Market Tracker Notes
 
-**Current Version:** `1.3.5`
+**Current Version:** `1.4.0`
 
 ## Versioning Policy (SemVer: MAJOR.MINOR.PATCH)
 - **Patch (`1.0.x`):** Small tweaks, bug fixes, or minor formatting adjustments.
@@ -97,7 +97,7 @@ All India-trading alerts skip Saturdays/Sundays and NSE holidays via `holidaysMa
    - Outside US market hours: every 120 minutes.
 
 10. US Stocks Price Alerts (per configured US stock target)
-    - Checked every 1 minute during US market hours (9:30 AM to 4:00 PM Eastern Time / `America/New_York`).
+    - Checked every 1 minute during NASDAQ 23/5 trading hours (Sunday 9:00 PM ET through Friday 8:00 PM ET, excluding the 8:00 PM – 9:00 PM ET daily maintenance pause and US stock market holidays).
     - Runs on dedicated `usPriceAlertScheduler` alarm to guarantee 1-minute checking without being affected by off-hours throttling.
     - Suppressed on US weekends (Saturday/Sunday) and US stock market holidays (e.g., New Year's Day, MLK Day, Presidents' Day, Good Friday, Memorial Day, Juneteenth, Independence Day, Labor Day, Thanksgiving, Christmas).
     - Supports both BUY (downward) and SELL (upward) target price directions in USD (`$`).
@@ -117,10 +117,11 @@ All India-trading alerts skip Saturdays/Sundays and NSE holidays via `holidaysMa
     - Filtered strictly for US tracked stocks (`trackedUsStocks`).
     - Every 10 minutes: sends Top Positive (>1%) and/or Top Negative (>1%) lists if any exist.
 
-13. US Pre-Market & Post-Market Notifications
+13. US Pre-Market, Post-Market & Night Session (NASDAQ 23/5)
+    - Night Session: 9:00 PM – 4:00 AM ET (Sunday 9:00 PM ET through Friday 4:00 AM ET, with 8:00 PM – 9:00 PM ET daily maintenance pause Mon–Thu).
     - Pre-Market session: 4:00 AM – 9:30 AM ET on US trading days.
     - Post-Market session: 4:00 PM – 8:00 PM ET on US trading days.
-    - Every 10 minutes: sends notification titled "Market Tracker - US Pre-Market" or "Market Tracker - US Post-Market" containing Nasdaq 100 quote and tracked US stock movers (>1%).
+    - Every 10 minutes during Pre-Market and Post-Market: sends notification titled "Market Tracker - US Pre-Market" or "Market Tracker - US Post-Market" containing Nasdaq 100 quote and tracked US stock movers (>1%).
 
 ## Merged Stocks & Alerts Architecture
 

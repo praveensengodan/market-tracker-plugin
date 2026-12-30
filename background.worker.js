@@ -87,6 +87,7 @@ const US_CLOSE_MINUTES = 16 * 60; // 4:00 PM ET
 const US_CLOSE_COUNTDOWN_START_MINUTES = 15 * 60 + 45; // 3:45 PM ET (15 mins countdown)
 const US_PRE_MARKET_OPEN_MINUTES = 4 * 60; // 4:00 AM ET
 const US_POST_MARKET_CLOSE_MINUTES = 20 * 60; // 8:00 PM ET
+const US_NIGHT_SESSION_START_MINUTES = 21 * 60; // 9:00 PM ET (23/5 NASDAQ Night Session)
 
 const INDIA_MARKET_INTERVAL_MINUTES = 10;
 const INDIA_OFF_INTERVAL_MINUTES = 120;
@@ -1344,11 +1345,7 @@ async function shouldThrottleRefresh(force = false) {
 
   const indiaActive = !isIndiaHoliday && !isIndiaWeekend && isIndiaMarketHours(ist.minutesSinceMidnight);
   const stocksActive = indiaActive;
-  const globalActive =
-    !isWeekend(us.weekday) &&
-    (isUsMarketHours(us.minutesSinceMidnight) ||
-      isUsPreMarketHours(us.minutesSinceMidnight) ||
-      isUsPostMarketHours(us.minutesSinceMidnight));
+  const globalActive = isUsActiveTrading(us);
   const giftActive = isGiftNiftyWorkingHours(ist);
 
   const anyActiveMarket = indiaActive || stocksActive || globalActive || giftActive;
@@ -1572,9 +1569,7 @@ async function runPriceAlertScheduler() {
 
 async function runUsPriceAlertScheduler() {
   const us = getZonedDateParts(US_TIMEZONE);
-  const isHoliday = isUsHoliday(us.dateKey);
-  const isUsWknd = isWeekend(us.weekday);
-  const isTradingHours = !isHoliday && !isUsWknd && isUsMarketHours(us.minutesSinceMidnight);
+  const isTradingHours = isUsActiveTrading(us);
 
   if (!isTradingHours) {
     return;
@@ -1849,6 +1844,40 @@ function isUsPreMarketHours(minutesSinceMidnight) {
 
 function isUsPostMarketHours(minutesSinceMidnight) {
   return minutesSinceMidnight >= US_CLOSE_MINUTES && minutesSinceMidnight < US_POST_MARKET_CLOSE_MINUTES;
+}
+
+function isUsNightSessionHours(us) {
+  if (isUsHoliday(us.dateKey)) {
+    return false;
+  }
+  const m = us.minutesSinceMidnight;
+  if (us.weekday === 0) {
+    return m >= US_NIGHT_SESSION_START_MINUTES;
+  }
+  if (us.weekday >= 1 && us.weekday <= 4) {
+    return m < US_PRE_MARKET_OPEN_MINUTES || m >= US_NIGHT_SESSION_START_MINUTES;
+  }
+  if (us.weekday === 5) {
+    return m < US_PRE_MARKET_OPEN_MINUTES;
+  }
+  return false;
+}
+
+function isUsActiveTrading(us) {
+  if (isUsHoliday(us.dateKey)) {
+    return false;
+  }
+  if (isUsNightSessionHours(us)) {
+    return true;
+  }
+  if (!isWeekend(us.weekday)) {
+    return (
+      isUsPreMarketHours(us.minutesSinceMidnight) ||
+      isUsMarketHours(us.minutesSinceMidnight) ||
+      isUsPostMarketHours(us.minutesSinceMidnight)
+    );
+  }
+  return false;
 }
 
 function isNotificationsPaused(settings) {
