@@ -279,7 +279,8 @@ function renderIndex(indexKey, priceEl, deltaEl, indexData) {
 
   lastRenderedPrices[indexKey] = current;
   priceEl.textContent = formatPrice(current);
-  deltaEl.textContent = formatDelta(indexData.change, indexData.changePercent);
+  const sessionSuffix = indexData.sessionLabel ? ` · ${indexData.sessionLabel}` : '';
+  deltaEl.textContent = `${formatDelta(indexData.change, indexData.changePercent)}${sessionSuffix}`;
   paintDelta(deltaEl, indexData.change);
 }
 
@@ -862,10 +863,19 @@ function updateHeaderMarketStatus() {
   const isIndiaHoliday = Boolean(getNseHolidayName(istParts.dateKey));
   const isIndiaWknd = isWeekend(istParts.weekday);
   const isIndiaOpen = !isIndiaHoliday && !isIndiaWknd && istParts.minutesSinceMidnight >= MARKET_OPEN_MINUTES && istParts.minutesSinceMidnight < MARKET_CLOSE_MINUTES;
+  const isIndiaPreOpen = !isIndiaHoliday && !isIndiaWknd && istParts.minutesSinceMidnight >= PRE_OPEN_MINUTES && istParts.minutesSinceMidnight < MARKET_OPEN_MINUTES;
 
   if (elements.indiaMarketStatus) {
-    elements.indiaMarketStatus.className = `market-pill ${isIndiaOpen ? 'open' : 'closed'}`;
-    elements.indiaMarketStatus.textContent = isIndiaOpen ? 'India Open' : 'India Closed';
+    if (isIndiaOpen) {
+      elements.indiaMarketStatus.className = 'market-pill open';
+      elements.indiaMarketStatus.textContent = 'India Open';
+    } else if (isIndiaPreOpen) {
+      elements.indiaMarketStatus.className = 'market-pill open';
+      elements.indiaMarketStatus.textContent = 'India Pre-Open';
+    } else {
+      elements.indiaMarketStatus.className = 'market-pill closed';
+      elements.indiaMarketStatus.textContent = 'India Closed';
+    }
   }
 
   const us = getZonedDateParts(US_TIMEZONE);

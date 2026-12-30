@@ -940,7 +940,7 @@ async function removeTrackedUsStock(key) {
 }
 
 
-async function fetchIndexFromYahoo(symbol, name) {
+async function fetchIndexFromYahoo(symbol, name, options = {}) {
   const encodedSymbol = encodeURIComponent(symbol);
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodedSymbol}?interval=1m&range=1d&includePrePost=true`;
 
@@ -966,15 +966,18 @@ async function fetchIndexFromYahoo(symbol, name) {
   const latestClose = numericCloses.at(-1);
   const previousSeriesClose = numericCloses.at(-2);
 
-  const current = meta.regularMarketPrice ?? latestClose;
+  const useExtendedHours = Boolean(options.useExtendedHours);
+  const current = useExtendedHours
+    ? (latestClose ?? meta.preMarketPrice ?? meta.postMarketPrice ?? meta.regularMarketPrice)
+    : (meta.regularMarketPrice ?? latestClose);
   if (typeof current !== 'number') {
     throw new Error(`Missing market values for ${symbol}`);
   }
 
   const previousClose =
+    meta.regularMarketPreviousClose ??
     meta.chartPreviousClose ??
     meta.previousClose ??
-    meta.regularMarketPreviousClose ??
     previousSeriesClose;
 
   if (typeof previousClose !== 'number') {
@@ -992,7 +995,8 @@ async function fetchIndexFromYahoo(symbol, name) {
     change,
     changePercent,
     currency: meta.currency || '',
-    exchangeName: meta.exchangeName || ''
+    exchangeName: meta.exchangeName || '',
+    sessionLabel: options.sessionLabel || null
   };
 }
 
@@ -1319,12 +1323,31 @@ async function fetchGiftNiftyFromTradingView(config) {
   throw new Error(lastError?.message || 'Failed to fetch Gift Nifty from TradingView');
 }
 
-async function fetchIndexByConfig(config) {
+function getUsExtendedSessionLabel() {
+  const us = getZonedDateParts(US_TIMEZONE);
+  if (isUsHoliday(us.dateKey)) {
+    return null;
+  }
+  if (isUsNightSessionHours(us)) {
+    return 'Night';
+  }
+  if (!isWeekend(us.weekday)) {
+    if (isUsPreMarketHours(us.minutesSinceMidnight)) {
+      return 'Pre-Mkt';
+    }
+    if (isUsPostMarketHours(us.minutesSinceMidnight)) {
+      return 'Post-Mkt';
+    }
+  }
+  return null;
+}
+
+async function fetchIndexByConfig(config, options = {}) {
   if (config.source === 'tradingview') {
     return fetchGiftNiftyFromTradingView(config);
   }
 
-  return fetchIndexFromYahoo(config.symbol, config.name);
+  return fetchIndexFromYahoo(config.symbol, config.name, options);
 }
 
 async function shouldThrottleRefresh(force = false) {
@@ -1374,11 +1397,15 @@ async function refreshMarketData(options = {}) {
   const indexEntries = Object.entries(INDEX_CONFIG);
   const stockEntries = Object.entries(buildStockConfig(stockUniverse));
 
+  const usSessionLabel = getUsExtendedSessionLabel();
+  const usExtendedOptions = usSessionLabel ? { useExtendedHours: true, sessionLabel: usSessionLabel } : {};
+
   const [indexResults, stockResults] = await Promise.all([
     Promise.all(
       indexEntries.map(async ([key, config]) => {
         try {
-          const data = await fetchIndexByConfig(config);
+          const opts = config.market === 'global' ? usExtendedOptions : {};
+          const data = await fetchIndexByConfig(config, opts);
           return { ok: true, key, market: config.market, data, optional: Boolean(config.optional) };
         } catch (error) {
           return {
@@ -1394,7 +1421,9 @@ async function refreshMarketData(options = {}) {
     Promise.all(
       stockEntries.map(async ([key, config]) => {
         try {
-          const data = await fetchIndexFromYahoo(config.symbol, config.name);
+          const isUsStock = !String(config.symbol || '').endsWith('.NS');
+          const opts = isUsStock ? usExtendedOptions : {};
+          const data = await fetchIndexFromYahoo(config.symbol, config.name, opts);
           return { ok: true, key, data };
         } catch (error) {
           return { ok: false, key, error: error?.message || 'Unknown fetch error' };
@@ -1460,11 +1489,13 @@ async function refreshPriceAlertPrices() {
     uniqueStocks.set(alert.key, { key: alert.key, symbol: alert.symbol, name: alert.name });
   }
 
+  const usSessionLabel = getUsExtendedSessionLabel();
+  const usExtendedOptions = usSessionLabel ? { useExtendedHours: true, sessionLabel: usSessionLabel } : {};
   const entries = Array.from(uniqueStocks.values());
   const results = await Promise.all(
     entries.map(async (entry) => {
       try {
-        const data = await fetchIndexFromYahoo(entry.symbol, entry.name);
+        const data = await fetchIndexFromYahoo(entry.symbol, entry.name, usExtendedOptions);
         return { ok: true, key: entry.key, data };
       } catch (error) {
         return { ok: false, key: entry.key, error: error?.message || 'Unknown fetch error' };
@@ -1508,11 +1539,13 @@ async function refreshUsPriceAlertPrices() {
     uniqueStocks.set(alert.key, { key: alert.key, symbol: alert.symbol, name: alert.name });
   }
 
+  const usSessionLabel = getUsExtendedSessionLabel();
+  const usExtendedOptions = usSessionLabel ? { useExtendedHours: true, sessionLabel: usSessionLabel } : {};
   const entries = Array.from(uniqueStocks.values());
   const results = await Promise.all(
     entries.map(async (entry) => {
       try {
-        const data = await fetchIndexFromYahoo(entry.symbol, entry.name);
+        const data = await fetchIndexFromYahoo(entry.symbol, entry.name, usExtendedOptions);
         return { ok: true, key: entry.key, data };
       } catch (error) {
         return { ok: false, key: entry.key, error: error?.message || 'Unknown fetch error' };
